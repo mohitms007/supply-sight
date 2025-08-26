@@ -1,66 +1,101 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@apollo/client/react";
 import { X } from "lucide-react";
-import type { Product } from "@types";
+
+import { Button } from "@/components/ui/Button/Button";
+import type { ProductDrawerProps } from "@/components/dashboard/ProductDrawer/types";
+import { PRODUCT_DRAWER_STYLES } from "@/constants/styles";
 import { UPDATE_DEMAND, TRANSFER_STOCK } from "@graphql/mutations";
 import { GET_PRODUCTS, GET_KPIS } from "@graphql/queries";
-import { Button } from "@/components/ui/Button/Button";
 
-interface ProductDrawerProps {
-  product: Product | null;
-  isOpen: boolean;
-  onClose: () => void;
-  warehouses: string[];
-}
-
-export const ProductDrawer: React.FC<ProductDrawerProps> = ({
+export const ProductDrawer = ({
   product,
   isOpen,
   onClose,
   warehouses,
-}) => {
-  const [demandValue, setDemandValue] = useState(product?.demand || 0);
+}: ProductDrawerProps) => {
+  const [demandValue, setDemandValue] = useState(0);
   const [transferAmount, setTransferAmount] = useState(0);
   const [transferFrom, setTransferFrom] = useState("");
   const [transferTo, setTransferTo] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [updateDemandMutation, { loading: updateLoading }] = useMutation(
+  const [updateDemand, { loading: updateLoading }] = useMutation(
     UPDATE_DEMAND,
     {
       refetchQueries: [GET_PRODUCTS, GET_KPIS],
-    },
+      onCompleted: () => {
+        setTimeout(() => {
+          onClose();
+        }, 3000);
+      },
+      onError: (err) => {
+        setErrors({ general: err.message });
+      },
+    }
   );
 
-  const [transferStockMutation, { loading: transferLoading }] =
-    useMutation(TRANSFER_STOCK);
+  const [transferStock, { loading: transferLoading }] = useMutation(
+    TRANSFER_STOCK,
+    {
+      refetchQueries: [GET_PRODUCTS, GET_KPIS],
+      onCompleted: (data) => {
+        console.log(data);
+        setTimeout(() => {
+          onClose();
+        }, 3000);
+      },
+      onError: (err) => {
+        setErrors({ general: err.message });
+      },
+    }
+  );
 
   useEffect(() => {
     if (product) {
       setDemandValue(product.demand);
       setTransferAmount(0);
-      setTransferFrom("");
+      setTransferFrom(product.warehouse);
       setTransferTo("");
+      setErrors({});
     }
   }, [product]);
 
-  const handleUpdateDemand = async () => {
-    if (!product) return;
+  const validateAndUpdateDemand = () => {
+    const newErrors: Record<string, string> = {};
 
-    try {
-      await updateDemandMutation({
+    if (demandValue < 0) newErrors.demand = "Demand cannot be negative";
+    if (demandValue > 10000) newErrors.demand = "Demand too high (max: 10,000)";
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length === 0 && product) {
+      updateDemand({
         variables: { productId: product.id, demand: demandValue },
       });
-      onClose();
-    } catch (error) {
-      console.error("Error updating demand:", error);
     }
   };
 
-  const handleTransferStock = async () => {
-    if (!product) return;
+  const validateAndTransferStock = () => {
+    const newErrors: Record<string, string> = {};
 
-    try {
-      await transferStockMutation({
+    if (!transferAmount) newErrors.transferAmount = "Amount is required";
+    if (transferAmount <= 0)
+      newErrors.transferAmount = "Amount must be greater than 0";
+    if (product && transferAmount > product.stock)
+      newErrors.transferAmount = `Exceeds available stock (${product.stock})`;
+    if (!transferFrom) newErrors.transferFrom = "Source warehouse required";
+    if (!transferTo) newErrors.transferTo = "Destination warehouse required";
+    if (transferFrom === transferTo)
+      newErrors.transferTo = "Must be different from source";
+    if (product && transferFrom !== product.warehouse)
+      newErrors.transferFrom = `Product is in ${product.warehouse}`;
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length === 0 && product) {
+      console.log("Starting transfer...");
+      transferStock({
         variables: {
           productId: product.id,
           amount: transferAmount,
@@ -68,71 +103,82 @@ export const ProductDrawer: React.FC<ProductDrawerProps> = ({
           to: transferTo,
         },
       });
-      onClose();
-    } catch (error) {
-      console.error("Error transferring stock:", error);
     }
   };
 
   if (!isOpen || !product) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex">
-      <div
-        className="fixed inset-0 bg-black bg-opacity-50"
-        onClick={onClose}
-      ></div>
-      <div className="ml-auto w-96 bg-white h-full shadow-xl relative overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white">
-          <h2 className="text-lg font-semibold">Product Details</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded">
-            <X className="w-5 h-5" />
+    <div className={PRODUCT_DRAWER_STYLES.overlay}>
+      <div className={PRODUCT_DRAWER_STYLES.backdrop} onClick={onClose} />
+      <div className={PRODUCT_DRAWER_STYLES.container}>
+        {/* Header */}
+        <div className={PRODUCT_DRAWER_STYLES.header}>
+          <h2 className={PRODUCT_DRAWER_STYLES.title}>Product Details</h2>
+          <button
+            onClick={onClose}
+            className={PRODUCT_DRAWER_STYLES.closeButton}
+          >
+            <X className={PRODUCT_DRAWER_STYLES.closeIcon} />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className={PRODUCT_DRAWER_STYLES.content}>
+          {/* General Error */}
+          {errors.general && (
+            <div className="bg-red-50 text-red-700 p-3 rounded mb-4">
+              {errors.general}
+            </div>
+          )}
+
+          {/* Product Info */}
           <div>
             <h3 className="font-medium text-gray-900">{product.name}</h3>
-            <p className="text-sm text-gray-600 mt-1">SKU: {product.sku}</p>
-            <p className="text-sm text-gray-600">ID: {product.id}</p>
+            <p className="text-sm text-gray-600">
+              SKU: {product.sku} | ID: {product.id}
+            </p>
             <p className="text-sm text-gray-600">
               Warehouse: {product.warehouse}
             </p>
           </div>
 
+          {/* Metrics */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-blue-50 p-3 rounded-lg">
-              <p className="text-sm text-blue-600 font-medium">Current Stock</p>
-              <p className="text-2xl font-bold text-blue-900">
-                {product.stock}
-              </p>
+            <div className="bg-blue-50 p-3 rounded">
+              <p className="text-sm text-blue-600">Stock</p>
+              <p className="text-xl font-bold text-blue-900">{product.stock}</p>
             </div>
-            <div className="bg-orange-50 p-3 rounded-lg">
-              <p className="text-sm text-orange-600 font-medium">
-                Current Demand
-              </p>
-              <p className="text-2xl font-bold text-orange-900">
+            <div className="bg-orange-50 p-3 rounded">
+              <p className="text-sm text-orange-600">Demand</p>
+              <p className="text-xl font-bold text-orange-900">
                 {product.demand}
               </p>
             </div>
           </div>
 
-          <div className="border-t pt-6 space-y-4">
-            <h4 className="font-medium text-gray-900">Update Demand</h4>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                New Demand
-              </label>
-              <input
-                type="number"
-                value={demandValue}
-                onChange={(e) => setDemandValue(parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                min="0"
-              />
-            </div>
+          {/* Update Demand */}
+          <div className="space-y-3 pt-4 border-t">
+            <h4 className="font-medium">Update Demand</h4>
+            <input
+              type="number"
+              value={demandValue}
+              onChange={(e) => {
+                setDemandValue(Number(e.target.value));
+                if (errors.demand)
+                  setErrors((prev) => ({ ...prev, demand: "" }));
+              }}
+              className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 ${
+                errors.demand ? "border-red-500" : ""
+              }`}
+              min="0"
+              max="10000"
+              disabled={updateLoading} // Disable input while loading
+            />
+            {errors.demand && (
+              <p className="text-red-600 text-sm">{errors.demand}</p>
+            )}
             <Button
-              onClick={handleUpdateDemand}
+              onClick={validateAndUpdateDemand}
               disabled={updateLoading}
               className="w-full"
             >
@@ -140,66 +186,89 @@ export const ProductDrawer: React.FC<ProductDrawerProps> = ({
             </Button>
           </div>
 
-          <div className="border-t pt-6 space-y-4">
-            <h4 className="font-medium text-gray-900">Transfer Stock</h4>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Amount
-              </label>
-              <input
-                type="number"
-                value={transferAmount}
-                onChange={(e) =>
-                  setTransferAmount(parseInt(e.target.value) || 0)
-                }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                min="1"
-              />
-            </div>
+          {/* Transfer Stock */}
+          <div className="space-y-3 pt-4 border-t">
+            <h4 className="font-medium">Transfer Stock</h4>
+            <input
+              type="number"
+              placeholder="Amount"
+              value={transferAmount}
+              onChange={(e) => {
+                setTransferAmount(Number(e.target.value));
+                if (errors.transferAmount)
+                  setErrors((prev) => ({ ...prev, transferAmount: "" }));
+              }}
+              className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 ${
+                errors.transferAmount ? "border-red-500" : ""
+              }`}
+              min="1"
+              max={product.stock}
+              disabled={transferLoading} // Disable input while loading
+            />
+            {errors.transferAmount && (
+              <p className="text-red-600 text-sm">{errors.transferAmount}</p>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  From
-                </label>
                 <select
                   value={transferFrom}
-                  onChange={(e) => setTransferFrom(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  onChange={(e) => {
+                    setTransferFrom(e.target.value);
+                    if (errors.transferFrom)
+                      setErrors((prev) => ({ ...prev, transferFrom: "" }));
+                  }}
+                  className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 ${
+                    errors.transferFrom ? "border-red-500" : ""
+                  }`}
+                  disabled={transferLoading} // Disable select while loading
                 >
-                  <option value="">Select</option>
                   {warehouses.map((wh) => (
                     <option key={wh} value={wh}>
                       {wh}
                     </option>
                   ))}
                 </select>
+                {errors.transferFrom && (
+                  <p className="text-red-600 text-xs mt-1">
+                    {errors.transferFrom}
+                  </p>
+                )}
               </div>
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  To
-                </label>
                 <select
                   value={transferTo}
-                  onChange={(e) => setTransferTo(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  onChange={(e) => {
+                    setTransferTo(e.target.value);
+                    if (errors.transferTo)
+                      setErrors((prev) => ({ ...prev, transferTo: "" }));
+                  }}
+                  className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 ${
+                    errors.transferTo ? "border-red-500" : ""
+                  }`}
+                  disabled={transferLoading}
                 >
-                  <option value="">Select</option>
-                  {warehouses.map((wh) => (
-                    <option key={wh} value={wh}>
-                      {wh}
-                    </option>
-                  ))}
+                  <option value="">To warehouse</option>
+                  {warehouses
+                    .filter((wh) => wh !== transferFrom)
+                    .map((wh) => (
+                      <option key={wh} value={wh}>
+                        {wh}
+                      </option>
+                    ))}
                 </select>
+                {errors.transferTo && (
+                  <p className="text-red-600 text-xs mt-1">
+                    {errors.transferTo}
+                  </p>
+                )}
               </div>
             </div>
+
             <Button
-              onClick={handleTransferStock}
-              disabled={
-                !transferAmount ||
-                !transferFrom ||
-                !transferTo ||
-                transferLoading
-              }
+              onClick={validateAndTransferStock}
+              disabled={transferLoading}
               variant="success"
               className="w-full"
             >

@@ -10,5 +10,5 @@ createRoot(document.getElementById("root")!).render(
     <ApolloProvider client={apolloClient}>
       <App />
     </ApolloProvider>
-  </StrictMode>,
+  </StrictMode>
 );

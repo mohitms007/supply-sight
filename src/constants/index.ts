@@ -4,11 +4,15 @@ export const PRODUCT_STATUS = {
   CRITICAL: "Critical" as const,
 } as const;
 
+type ValueOf<T> = T[keyof T];
+
 export const DATE_RANGES = {
   SEVEN_DAYS: "7d" as const,
   FOURTEEN_DAYS: "14d" as const,
   THIRTY_DAYS: "30d" as const,
 } as const;
+
+export type DateRangeValues = ValueOf<typeof DATE_RANGES>;
 
 export const STATUS_CONFIGS = {
   [PRODUCT_STATUS.HEALTHY]: {
@@ -29,6 +33,6 @@ export const STATUS_CONFIGS = {
 } as const;
 
 export const PAGINATION_CONFIG = {
-  ITEMS_PER_PAGE: 10,
+  ITEMS_PER_PAGE: 5,
   TABLE_SKELETON_ROWS: 5,
 } as const;

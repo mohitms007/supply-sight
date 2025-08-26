@@ -7,6 +7,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+
+import { CHART_STYLES } from "@/constants/styles";
 import type { TrendChartProps } from "./types";
 
 export const TrendChart = ({ data, isLoading }: TrendChartProps) => {
@@ -29,64 +31,14 @@ export const TrendChart = ({ data, isLoading }: TrendChartProps) => {
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart
-        data={data}
-        margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
-      >
-        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-        <XAxis
-          dataKey="day"
-          tick={{ fontSize: 12, fill: "#666" }}
-          tickLine={{ stroke: "#e5e7eb" }}
-          axisLine={{ stroke: "#e5e7eb" }}
-        />
-        <YAxis
-          tick={{ fontSize: 12, fill: "#666" }}
-          tickLine={{ stroke: "#e5e7eb" }}
-          axisLine={{ stroke: "#e5e7eb" }}
-        />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "white",
-            border: "1px solid #e5e7eb",
-            borderRadius: "8px",
-            boxShadow:
-              "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-            fontSize: "14px",
-          }}
-          labelStyle={{ color: "#374151", fontWeight: "600" }}
-        />
-        <Line
-          type="monotone"
-          dataKey="stock"
-          stroke="#3B82F6"
-          strokeWidth={3}
-          name="Stock"
-          dot={{ fill: "#3B82F6", strokeWidth: 2, r: 5 }}
-          activeDot={{
-            r: 7,
-            stroke: "#3B82F6",
-            strokeWidth: 2,
-            fill: "white",
-          }}
-          connectNulls={false}
-        />
-        <Line
-          type="monotone"
-          dataKey="demand"
-          stroke="#F97316"
-          strokeWidth={3}
-          name="Demand"
-          dot={{ fill: "#F97316", strokeWidth: 2, r: 5 }}
-          activeDot={{
-            r: 7,
-            stroke: "#F97316",
-            strokeWidth: 2,
-            fill: "white",
-          }}
-          connectNulls={false}
-        />
+    <ResponsiveContainer {...CHART_STYLES.container}>
+      <LineChart data={data} margin={CHART_STYLES.chart.margin}>
+        <CartesianGrid {...CHART_STYLES.cartesianGrid} />
+        <XAxis dataKey="day" {...CHART_STYLES.xAxis} />
+        <YAxis {...CHART_STYLES.yAxis} />
+        <Tooltip {...CHART_STYLES.tooltip} />
+        <Line {...CHART_STYLES.lines.stock} />
+        <Line {...CHART_STYLES.lines.demand} />
       </LineChart>
     </ResponsiveContainer>
   );

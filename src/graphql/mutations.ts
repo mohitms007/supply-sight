@@ -20,6 +20,18 @@ export const TRANSFER_STOCK = gql`
     $from: String!
     $to: String!
   ) {
-    transferStock(productId: $productId, amount: $amount, from: $from, to: $to)
+    transferStock(
+      productId: $productId
+      amount: $amount
+      from: $from
+      to: $to
+    ) {
+      id
+      name
+      sku
+      warehouse
+      stock
+      demand
+    }
   }
 `;

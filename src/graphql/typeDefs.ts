@@ -36,6 +36,6 @@ export const typeDefs = gql`
       amount: Int!
       from: String!
       to: String!
-    ): Boolean!
+    ): Product!
   }
 `;

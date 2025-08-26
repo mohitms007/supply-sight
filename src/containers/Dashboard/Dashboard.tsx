@@ -1,30 +1,42 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@apollo/client/react";
 import { AlertTriangle } from "lucide-react";
+
+import { Header } from "@/components/dashboard/Header";
+import { KPICards } from "@/components/dashboard/KPICards";
+import { TrendChart } from "@/components/charts/TrendChart";
+import { ProductFilters } from "@/components/dashboard/ProductFilters";
+import { ProductTable } from "@/components/dashboard/ProductTable";
+import { ProductDrawer } from "@/components/dashboard/ProductDrawer";
+
+import {
+  GET_PRODUCTS,
+  GET_WAREHOUSES,
+  GET_KPIS,
+  GET_TREND_DATA,
+} from "@/graphql/queries";
+
 import type {
-  KPIData,
   Product,
   ProductsData,
-  TrendDataResponse,
   WarehousesData,
+  KPIData,
+  TrendDataResponse,
 } from "@/types";
-import {
-  GET_KPIS,
-  GET_PRODUCTS,
-  GET_TREND_DATA,
-  GET_WAREHOUSES,
-} from "@/graphql/queries";
-import { usePagination } from "@/hooks/usePagination";
-import { ProductTable } from "@/components/dashboard/ProductTable/ProductTable";
-import { ProductDrawer } from "@/components/dashboard/ProductDrawer/ProductDrawer";
-import { ProductFilters } from "@/components/dashboard/ProductFilters/ProductFilters";
-import { TrendChart } from "@/components/charts/TrendChart";
-import { KPICards } from "@/components/dashboard/KPICards/KPICards";
-import { Header } from "@/components/dashboard/Header";
 
-export const Dashboard: React.FC = () => {
+import { usePagination } from "@/hooks/usePagination";
+import {
+  DATE_RANGES,
+  PAGINATION_CONFIG,
+  type DateRangeValues,
+} from "@/constants";
+import { ChartErrorBoundary } from "@/components/errorBoundary/ChartErrorBoundary";
+
+const SupplySightDashboard = () => {
   // State management
-  const [dateRange, setDateRange] = useState("7d");
+  const [dateRange, setDateRange] = useState<DateRangeValues>(
+    DATE_RANGES.SEVEN_DAYS
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -63,11 +75,10 @@ export const Dashboard: React.FC = () => {
   const kpis = kpiData?.kpis;
   const trend = trendData?.trendData || [];
 
-  // Pagination
-  const itemsPerPage = 10;
+  // Pagination using custom hook
   const { totalPages, startIndex, endIndex } = usePagination({
     totalItems: products.length,
-    itemsPerPage,
+    itemsPerPage: PAGINATION_CONFIG.ITEMS_PER_PAGE,
     currentPage,
   });
 
@@ -79,8 +90,12 @@ export const Dashboard: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleDateRangeChange = (range: string) => {
+  const handleDateRangeChange = (range: DateRangeValues) => {
     setDateRange(range);
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
   };
 
   // Reset pagination when filters change
@@ -110,6 +125,7 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header Component */}
       <Header
         dateRange={dateRange}
         onDateRangeChange={handleDateRangeChange}
@@ -117,17 +133,22 @@ export const Dashboard: React.FC = () => {
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* KPI Cards Component */}
         <KPICards kpis={kpis} isLoading={kpiLoading} />
 
+        {/* Chart Component */}
         <div className="bg-white p-6 rounded-lg shadow mb-8">
           <h3 className="text-lg font-medium text-gray-900 mb-4">
             Stock vs Demand Trend
           </h3>
           <div style={{ width: "100%", height: "400px" }}>
-            <TrendChart data={trend} isLoading={trendLoading} />
+            <ChartErrorBoundary>
+              <TrendChart data={trend} isLoading={trendLoading} />
+            </ChartErrorBoundary>
           </div>
         </div>
 
+        {/* Filters Component */}
         <ProductFilters
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
@@ -139,6 +160,7 @@ export const Dashboard: React.FC = () => {
           isLoadingWarehouses={warehousesLoading}
         />
 
+        {/* Products Table Component */}
         <ProductTable
           products={paginatedProducts}
           isLoading={productsLoading}
@@ -147,7 +169,7 @@ export const Dashboard: React.FC = () => {
             currentPage,
             totalPages,
             totalItems: products.length,
-            itemsPerPage,
+            itemsPerPage: PAGINATION_CONFIG.ITEMS_PER_PAGE,
             startIndex,
             endIndex,
             onPageChange: setCurrentPage,
@@ -155,14 +177,15 @@ export const Dashboard: React.FC = () => {
         />
       </div>
 
+      {/* Product Drawer Component */}
       <ProductDrawer
         product={selectedProduct}
         isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseDrawer}
         warehouses={warehouses}
       />
     </div>
   );
 };
 
-export default Dashboard;
+export default SupplySightDashboard;

@@ -1,4 +1,3 @@
-// Core entities
 export interface Product {
   id: string;
   name: string;
@@ -20,7 +19,6 @@ export interface TrendData {
   demand: number;
 }
 
-// GraphQL response types
 export interface ProductsData {
   products: Product[];
 }
@@ -37,7 +35,7 @@ export interface TrendDataResponse {
   trendData: TrendData[];
 }
 
-// Component prop types
+
 export interface PaginationData {
   currentPage: number;
   totalPages: number;
@@ -54,6 +52,5 @@ export interface FilterState {
   selectedStatus: string;
 }
 
-// Enums and constants
 export type ProductStatus = "Healthy" | "Low" | "Critical";
 export type DateRange = "7d" | "14d" | "30d";

@@ -66,22 +66,22 @@ interface QueryResolvers {
   products: (
     parent: unknown,
     args: ProductFilters,
-    context: ResolverContext,
+    context: ResolverContext
   ) => Product[];
   warehouses: (
     parent: unknown,
     args: WarehouseArgs,
-    context: ResolverContext,
+    context: ResolverContext
   ) => string[];
   kpis: (
     parent: unknown,
     args: { range: string },
-    context: ResolverContext,
+    context: ResolverContext
   ) => KPI;
   trendData: (
     parent: unknown,
     args: { range: string },
-    context: ResolverContext,
+    context: ResolverContext
   ) => TrendData[];
 }
 
@@ -89,13 +89,13 @@ interface MutationResolvers {
   updateDemand: (
     parent: unknown,
     args: { productId: string; demand: number },
-    context: ResolverContext,
+    context: ResolverContext
   ) => Product;
   transferStock: (
     parent: unknown,
     args: { productId: string; amount: number; from: string; to: string },
-    context: ResolverContext,
-  ) => boolean;
+    context: ResolverContext
+  ) => Product;
 }
 
 const Query: QueryResolvers = {
@@ -108,7 +108,7 @@ const Query: QueryResolvers = {
         (p) =>
           p.name.toLowerCase().includes(searchLower) ||
           p.sku.toLowerCase().includes(searchLower) ||
-          p.id.toLowerCase().includes(searchLower),
+          p.id.toLowerCase().includes(searchLower)
       );
     }
 
@@ -134,7 +134,7 @@ const Query: QueryResolvers = {
       totalDemand > 0
         ? (mockProducts.reduce(
             (sum, p) => sum + Math.min(p.stock, p.demand),
-            0,
+            0
           ) /
             totalDemand) *
           100
@@ -165,8 +165,48 @@ const Mutation: MutationResolvers = {
   },
 
   transferStock: (_, { productId, amount, from, to }) => {
-    console.log("Transfer stock:", { productId, amount, from, to });
-    return true;
+    const productIndex = mockProducts.findIndex((p) => p.id === productId);
+    if (productIndex === -1) {
+      throw new Error("Product not found");
+    }
+
+    const product = mockProducts[productIndex];
+
+    if (product.warehouse !== from) {
+      throw new Error(
+        `Product is not in warehouse ${from}. Currently in ${product.warehouse}`
+      );
+    }
+
+    if (product.stock < amount) {
+      throw new Error(
+        `Insufficient stock. Available: ${product.stock}, Required: ${amount}`
+      );
+    }
+
+    let updatedProduct: Product;
+
+    if (amount === product.stock) {
+      // Full transfer → update warehouse of the same product
+      product.warehouse = to;
+      updatedProduct = product;
+    } else {
+      // Partial transfer → create a new product in destination warehouse
+      const newProductId = `${productId}-${Date.now()}`;
+      const transferredProduct: Product = {
+        ...product,
+        id: newProductId,
+        warehouse: to,
+        stock: amount,
+      };
+
+      mockProducts.push(transferredProduct);
+      product.stock -= amount;
+
+      updatedProduct = transferredProduct;
+    }
+
+    return updatedProduct;
   },
 };
 

@@ -1,18 +1,7 @@
-import React from "react";
 import { Search, ChevronDown } from "lucide-react";
+import type { ProductFiltersProps } from "@/components/dashboard/ProductFilters/types";
 
-interface ProductFiltersProps {
-  searchTerm: string;
-  onSearchChange: (value: string) => void;
-  selectedWarehouse: string;
-  onWarehouseChange: (value: string) => void;
-  selectedStatus: string;
-  onStatusChange: (value: string) => void;
-  warehouses: string[];
-  isLoadingWarehouses: boolean;
-}
-
-export const ProductFilters: React.FC<ProductFiltersProps> = ({
+export const ProductFilters = ({
   searchTerm,
   onSearchChange,
   selectedWarehouse,
@@ -21,7 +10,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   onStatusChange,
   warehouses,
   isLoadingWarehouses,
-}) => {
+}: ProductFiltersProps) => {
   return (
     <div className="bg-white p-6 rounded-lg shadow mb-6">
       <div className="flex flex-wrap gap-4">

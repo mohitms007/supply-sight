@@ -1,17 +1,12 @@
-import React from "react";
 import { BarChart3 } from "lucide-react";
+import { DATE_RANGES } from "@/constants";
+import type { HeaderProps } from "@/components/dashboard/Header/types";
 
-interface HeaderProps {
-  dateRange: string;
-  onDateRangeChange: (range: string) => void;
-  isLoading: boolean;
-}
-
-export const Header: React.FC<HeaderProps> = ({
+export const Header = ({
   dateRange,
   onDateRangeChange,
   isLoading,
-}) => {
+}: HeaderProps) => {
   return (
     <div className="w-full bg-white border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -21,7 +16,7 @@ export const Header: React.FC<HeaderProps> = ({
             <h1 className="text-2xl font-bold text-gray-900">SupplySight</h1>
           </div>
           <div className="flex items-center space-x-2">
-            {["7d", "14d", "30d"].map((range) => (
+            {Object.values(DATE_RANGES).map((range) => (
               <button
                 key={range}
                 onClick={() => onDateRangeChange(range)}

@@ -13,8 +13,8 @@ const startServer = async () => {
     listen: { port: 4000 },
   });
 
-  console.log(`🚀 Server ready at: ${url}`);
-  console.log(`📊 GraphQL Playground: ${url}graphql`);
+  console.log(`Server ready at: ${url}`);
+  console.log(`GraphQL Playground: ${url}graphql`);
 };
 
 startServer().catch((error) => {
